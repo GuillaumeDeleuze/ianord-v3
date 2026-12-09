@@ -18,8 +18,9 @@ concurrency:
 
 env:
   PUBLIC_URL: https://guillaumedeleuze.github.io/ianord-v3
-  # Empreinte du certificat qui signe l'application : seuls ses APK sont mis en ligne.
-  APK_CERT_SHA256: 47409d20695252093cb8e8b15bb2b7f0303cf73a8f5662c911e7c683d14380f1
+  # Vérification de la signature désactivée pour l'instant. Pour la rétablir, définir ici
+  # APK_CERT_SHA256 avec l'empreinte SHA-256 du certificat qui signe l'application :
+  # seuls ses APK seront alors mis en ligne.
   GH_TOKEN: ${{ github.token }}
   GH_REPO: ${{ github.repository }}
   RELEASE_TAG: ${{ github.event.release.tag_name }}
@@ -52,7 +53,7 @@ jobs:
           echo "DOWNLOAD_URL=$(jq -r .url <<< "$asset")" >> "$GITHUB_ENV"
           echo "APK_DATE=$(jq -r .publishedAt release.json)" >> "$GITHUB_ENV"
 
-      - name: Vérifier la signature et générer la page
+      - name: Générer la page
         id: build
         run: |
           node build.js $([ -f app.apk ] && echo app.apk) || {

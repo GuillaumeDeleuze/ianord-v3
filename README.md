@@ -12,13 +12,9 @@ Créer une release avec le fichier `.apk` en pièce jointe, depuis l'interface G
 gh release create v3.0.18 chemin/vers/ianord-3.0.18.apk --repo GuillaumeDeleuze/ianord-v3 --title "3.0.18" --notes ""
 ```
 
-Le workflow `Publier la page` se lance alors tout seul :
+Le workflow `Publier la page` se lance alors tout seul et régénère la page avec le lien, la taille et la date de cette release. Compter une à deux minutes.
 
-1. il vérifie que l'APK est intègre et signé par le certificat de l'application (même contrôle qu'Android à l'installation) ;
-2. si c'est le cas, il régénère la page avec le lien, la taille et la date de cette release ;
-3. sinon, il **supprime la release** et échoue : la page continue de pointer vers la version précédente.
-
-Compter une à deux minutes entre la création de la release et la mise à jour de la page.
+**La signature de l'APK n'est pas vérifiée pour l'instant.** Le contrôle existe (`apk.js`) mais il est désactivé : pour le rétablir, définir `APK_CERT_SHA256` dans `.github/workflows/publish.yml`. Une release dont l'APK n'est pas signé par ce certificat sera alors supprimée, et la page continuera de pointer vers la version précédente.
 
 ## Revenir à la version précédente
 
