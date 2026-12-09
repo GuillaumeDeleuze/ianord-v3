@@ -1,0 +1,72 @@
+name: Publier la page
+
+on:
+  push:
+    branches: [main]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write # supprimer une release dont l'APK est refusé
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  PUBLIC_URL: https://guillaumedeleuze.github.io/ianord-v3
+  # Empreinte du certificat qui signe l'application : seuls ses APK sont mis en ligne.
+  APK_CERT_SHA256: 47409d20695252093cb8e8b15bb2b7f0303cf73a8f5662c911e7c683d14380f1
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+  RELEASE_TAG: ${{ github.event.release.tag_name }}
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+
+      # La release qui vient d'être publiée, sinon la dernière en date.
+      - name: Récupérer l'APK
+        run: |
+          if [ -z "$RELEASE_TAG" ] && [ "$(gh release list --limit 1 --exclude-drafts --exclude-pre-releases --json tagName --jq length)" = "0" ]; then
+            echo "Aucune release : page sans APK."
+            exit 0
+          fi
+          gh release view $RELEASE_TAG --json tagName,publishedAt,assets > release.json
+          asset=$(jq -c '[.assets[] | select(.name | endswith(".apk"))][0] // empty' release.json)
+          [ -n "$asset" ] || { echo "::error::La release ne contient pas de fichier .apk"; exit 1; }
+          gh release download "$(jq -r .tagName release.json)" --pattern "$(jq -r .name <<< "$asset")" --output app.apk
+          echo "DOWNLOAD_URL=$(jq -r .url <<< "$asset")" >> "$GITHUB_ENV"
+          echo "APK_DATE=$(jq -r .publishedAt release.json)" >> "$GITHUB_ENV"
+
+      - name: Vérifier la signature et générer la page
+        id: build
+        run: |
+          node build.js $([ -f app.apk ] && echo app.apk) || {
+            code=$?
+            [ "$code" -eq 2 ] && echo "refused=true" >> "$GITHUB_OUTPUT"
+            exit "$code"
+          }
+
+      - name: Supprimer la release refusée
+        if: failure() && steps.build.outputs.refused == 'true' && github.event_name == 'release'
+        run: gh release delete "$RELEASE_TAG" --yes --cleanup-tag
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v5
