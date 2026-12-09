@@ -8,9 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write # supprimer une release dont l'APK est refusé
-  pages: write
-  id-token: write
+  contents: write # pousser la branche gh-pages, supprimer une release dont l'APK est refusé
 
 concurrency:
   group: pages
@@ -26,7 +24,7 @@ env:
   RELEASE_TAG: ${{ github.event.release.tag_name }}
 
 jobs:
-  build:
+  publish:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -63,16 +61,13 @@ jobs:
         if: failure() && steps.build.outputs.refused == 'true' && github.event_name == 'release'
         run: gh release delete "$RELEASE_TAG" --yes --cleanup-tag
 
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: _site
-
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
-    steps:
-      - id: deploy
-        uses: actions/deploy-pages@v5
+      # La page est servie depuis la branche gh-pages : un déploiement par artefact est ignoré
+      # par Pages quand le commit a déjà été déployé, ce qui est le cas à chaque release.
+      - name: Publier sur la branche gh-pages
+        run: |
+          cd _site
+          touch .nojekyll
+          git init -q -b gh-pages
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Page générée depuis ${GITHUB_SHA::7} (${RELEASE_TAG:-sans release précise})"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GH_REPO}.git" gh-pages
