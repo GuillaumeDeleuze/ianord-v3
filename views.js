@@ -10,17 +10,31 @@ const megabytes = (bytes) => `${Math.round(bytes / 1e6)} Mo`
 const frenchDate = (date) =>
   date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' })
 
-export function qrSvg(text) {
-  const qr = qrcode(0, 'M')
+/**
+ * QR code avec un logo au centre. La correction d'erreur maximale (H, 30 %) compense
+ * les modules masqués par le logo.
+ * @param {string} text
+ * @param {string} logo document SVG sans attributs width/height
+ */
+export function qrSvg(text, logo) {
+  const qr = qrcode(0, 'H')
   qr.addData(text)
   qr.make()
   const count = qr.getModuleCount()
+  const hole = Math.round(count * 0.26) | 1
+  const start = (count - hole) / 2
+  const inHole = (n) => n >= start && n < start + hole
   let modules = ''
   for (let row = 0; row < count; row++)
     for (let column = 0; column < count; column++)
-      if (qr.isDark(row, column)) modules += `M${column} ${row}h1v1h-1z`
+      if (qr.isDark(row, column) && !(inHole(row) && inHole(column))) modules += `M${column} ${row}h1v1h-1z`
   const margin = 3
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-margin} ${-margin} ${count + 2 * margin} ${count + 2 * margin}" shape-rendering="crispEdges"><path fill="#35415A" d="${modules}"/></svg>`
+  const pad = 0.6
+  const badge = logo.replace(
+    '<svg',
+    `<svg x="${start + pad}" y="${start + pad}" width="${hole - 2 * pad}" height="${hole - 2 * pad}"`,
+  )
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-margin} ${-margin} ${count + 2 * margin} ${count + 2 * margin}"><rect x="${-margin}" y="${-margin}" width="${count + 2 * margin}" height="${count + 2 * margin}" fill="#fff"/><path fill="#35415A" shape-rendering="crispEdges" d="${modules}"/>${badge}</svg>`
 }
 
 const layout = ({ base, title, robots = '', body }) => `<!doctype html>
@@ -78,7 +92,11 @@ Télécharger l'application ${VERSION}
 <span>${megabytes(apk.size)}</span>
 <span aria-hidden="true">·</span>
 <span>Mis en ligne le ${frenchDate(apk.mtime)}</span>
-</div>`
+</div>
+<figure class="qr">
+<img class="qr__code" src="${base}/qr.svg" alt="QR code de téléchargement de l'application" width="280" height="280">
+<figcaption>Ou scannez ce QR code avec la tablette : le téléchargement démarre directement.</figcaption>
+</figure>`
     : `<p class="button button--unavailable">Téléchargement bientôt disponible</p>`
 }
 </section>
@@ -103,10 +121,9 @@ ${
   publicUrl
     ? `
 <section class="desktop">
-<img class="desktop__qr" src="${base}/qr.svg" alt="QR code vers cette page" width="98" height="98">
 <div class="desktop__body">
 <strong>Vous êtes sur un ordinateur ?</strong>
-<span>Scannez ce QR code avec la tablette, ou saisissez l'adresse dans son navigateur : <strong>${esc(publicUrl.host + publicUrl.pathname.replace(/\/$/, ''))}</strong></span>
+<span>${apk ? 'Scannez le QR code ci-dessus avec la tablette, ou saisissez' : 'Saisissez'} l'adresse de cette page dans son navigateur : <strong>${esc(publicUrl.host + publicUrl.pathname.replace(/\/$/, ''))}</strong></span>
 </div>
 </section>
 `

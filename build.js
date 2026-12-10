@@ -2,7 +2,7 @@
 // Usage : node build.js [chemin/app.apk]
 // Si APK_CERT_SHA256 est défini, la page n'est générée que si l'APK est signé par ce certificat
 // (code de sortie 2 sinon). Sans cette variable, l'APK n'est pas vérifié.
-import { cpSync, mkdirSync, statSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { ApkError, verifyApk } from './apk.js'
 import { indexPage, qrSvg } from './views.js'
 
@@ -28,6 +28,10 @@ if (apkPath) {
 
 mkdirSync('_site', { recursive: true })
 cpSync('public', '_site', { recursive: true })
-writeFileSync('_site/qr.svg', qrSvg(publicUrl.href))
-writeFileSync('_site/index.html', indexPage({ base, apk, publicUrl, downloadUrl: DOWNLOAD_URL }))
+const downloadUrl = DOWNLOAD_URL ?? `${base}/download`
+if (apk) {
+  const logo = readFileSync('public/webgerest-mobile.svg', 'utf8')
+  writeFileSync('_site/qr.svg', qrSvg(new URL(downloadUrl, publicUrl).href, logo))
+}
+writeFileSync('_site/index.html', indexPage({ base, apk, publicUrl, downloadUrl }))
 console.log(apk ? `Page générée avec l'APK (${apk.size} octets).` : 'Page générée sans APK.')
