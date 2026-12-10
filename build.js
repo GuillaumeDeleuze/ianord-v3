@@ -33,5 +33,5 @@ if (apk) {
   const logo = readFileSync('public/webgerest-mobile.svg', 'utf8')
   writeFileSync('_site/qr.svg', qrSvg(new URL(downloadUrl, publicUrl).href, logo))
 }
-writeFileSync('_site/index.html', indexPage({ base, apk, publicUrl, downloadUrl }))
+writeFileSync('_site/index.html', indexPage({ base, apk, downloadUrl }))
 console.log(apk ? `Page générée avec l'APK (${apk.size} octets).` : 'Page générée sans APK.')

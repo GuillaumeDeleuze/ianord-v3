@@ -262,38 +262,15 @@ a:hover {
   color: #9a5b00;
 }
 
-.notice__body,
-.desktop__body {
+.notice__body {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
-.notice__body > strong,
-.desktop__body > strong {
+.notice__body > strong {
   font-size: 15px;
   line-height: normal;
-}
-
-.desktop {
-  border: 1px dashed #c9d2e0;
-  border-radius: 16px;
-  padding: 20px 24px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 20px;
-  font-size: 14px;
-  line-height: 1.55;
-  color: var(--muted);
-}
-
-.desktop__body {
-  flex: 1 1 260px;
-}
-
-.desktop strong {
-  color: var(--ink);
 }
 
 /* Page d'administration */

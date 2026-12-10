@@ -67,9 +67,9 @@ const step = (number, title, text) => `<li class="step">
 </li>`
 
 /**
- * @param {{ base: string, apk: { size: number, mtime: Date } | null, publicUrl: URL | null, downloadUrl?: string }} context
+ * @param {{ base: string, apk: { size: number, mtime: Date } | null, downloadUrl?: string }} context
  */
-export const indexPage = ({ base, apk, publicUrl, downloadUrl = `${base}/download` }) =>
+export const indexPage = ({ base, apk, downloadUrl = `${base}/download` }) =>
   layout({
     base,
     title: `Télécharger la version ${VERSION} — ianord`,
@@ -117,18 +117,6 @@ ${step(3, "Autorisez l'installation", 'Si Android vous le demande, acceptez puis
 <span>Dans les paramètres de la tablette, ouvrez « Sécurité » (ou « Applications ») et autorisez l'installation d'applications inconnues pour le navigateur utilisé. Relancez ensuite le fichier téléchargé.</span>
 </div>
 </section>
-${
-  publicUrl
-    ? `
-<section class="desktop">
-<div class="desktop__body">
-<strong>Vous êtes sur un ordinateur ?</strong>
-<span>${apk ? 'Scannez le QR code ci-dessus avec la tablette, ou saisissez' : 'Saisissez'} l'adresse de cette page dans son navigateur : <strong>${esc(publicUrl.host + publicUrl.pathname.replace(/\/$/, ''))}</strong></span>
-</div>
-</section>
-`
-    : ''
-}
 </main>
 
 <footer class="bar bar--footer">
